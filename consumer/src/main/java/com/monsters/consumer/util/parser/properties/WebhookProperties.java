@@ -1,11 +1,13 @@
 package com.monsters.consumer.util.parser.properties;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
 
 import lombok.Data;
 
 @ConfigurationProperties(prefix = "webhook")
 @Data
+@Component
 public class WebhookProperties {
 
 	/** Default bank format when request does not identify one. */
