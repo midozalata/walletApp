@@ -85,7 +85,7 @@ public class ProviderService {
 			dto.getTransferInfo().setReference(idempotencyKey);
 			System.out.println("DTO Ref: " + dto.getTransferInfo().getReference());
 
-			sendWebhook("money.received", dto);
+			sendWebhook("client.moneyReceive", dto);
 		}
 	}
 

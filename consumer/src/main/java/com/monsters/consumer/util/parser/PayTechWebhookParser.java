@@ -2,14 +2,21 @@ package com.monsters.consumer.util.parser;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
+
 import com.monsters.consumer.util.parser.properties.BankFormat;
 import com.monsters.consumer.util.parser.properties.ParsedTransaction;
+import com.monsters.sharedLib.BankXMLRequest.dto.xml.BankRequestXMLDto;
 
+@Component
+@Primary
 public class PayTechWebhookParser extends AbstractWebhookParser{
 	  private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
 	    private static final int DATE_LENGTH = 8;
@@ -20,7 +27,37 @@ public class PayTechWebhookParser extends AbstractWebhookParser{
 	    }
 
 	    @Override
+	    public List<ParsedTransaction> parse(BankRequestXMLDto payload) {
+	        if (payload == null || payload.getTransferInfo() == null) {
+	            throw new IllegalArgumentException("PayTech webhook must contain transfer information");
+	        }
+
+	        var transfer = payload.getTransferInfo();
+	        if (transfer.getReference() == null || transfer.getReference().isBlank()) {
+	            throw new IllegalArgumentException("PayTech transfer reference is blank");
+	        }
+	        if (transfer.getAmount() == null || transfer.getDate() == null) {
+	            throw new IllegalArgumentException("PayTech transfer must contain an amount and date");
+	        }
+
+	        Map<String, String> extras = new LinkedHashMap<>();
+	        if (payload.getNotes() != null && payload.getNotes().getNote() != null) {
+	            for (String note : payload.getNotes().getNote()) {
+	                extras.putAll(parseExtras(note));
+	            }
+	        }
+
+	        return List.of(new ParsedTransaction(
+	                transfer.getReference().trim(),
+	                transfer.getAmount().setScale(2, RoundingMode.UNNECESSARY),
+	                transfer.getDate().toLocalDate(),
+	                transfer.getCurrency(),
+	                extras));
+	    }
+
+	    @Override
 	    public List<ParsedTransaction> parse(String payload) {
+	    	System.out.println("PayTechWebhookParser.parse() called with payload: " + payload);
 	        List<ParsedTransaction> out = new ArrayList<>();
 	        for (String line : lines(payload)) {
 	            out.add(parseLine(line));
@@ -57,13 +94,11 @@ public class PayTechWebhookParser extends AbstractWebhookParser{
 	        );
 	    }
 
-	    /**
-	     * Extras: "note/debt payment march/internal_reference/A462JE81"
-	     * Pairs are key/value separated by '/'. Keys are simple identifiers;
-	     * a value may contain spaces. We split on '/' and pair sequentially.
-	     */
 	    private Map<String, String> parseExtras(String tail) {
 	        Map<String, String> map = new LinkedHashMap<>();
+	        if (tail == null || tail.isBlank()) {
+	            return map;
+	        }
 	        String[] tokens = tail.split("/", -1);
 	        for (int i = 0; i + 1 < tokens.length; i += 2) {
 	            String key = tokens[i].trim();

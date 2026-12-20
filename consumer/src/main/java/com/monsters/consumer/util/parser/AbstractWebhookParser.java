@@ -5,7 +5,11 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public abstract class AbstractWebhookParser implements WebhookParser {
+
 	/** Split payload into non-blank trimmed lines. */
 	protected List<String> lines(String payload) {
 		List<String> result = new ArrayList<>();

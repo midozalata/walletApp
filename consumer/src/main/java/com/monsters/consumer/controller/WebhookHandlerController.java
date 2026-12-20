@@ -31,7 +31,7 @@ public class WebhookHandlerController {
 	public void handleWebhook(@RequestBody WebhookPayload payload, @RequestHeader Map<String, String> headers) throws JsonProcessingException {
 		logger.info("Received a webhook!");
 		headers.forEach((key, value) -> logger.info("Header: {} = {}", key, value));
-		webhookHandlerService.handleWebhook1(payload);
+		webhookHandlerService.handleWebhook(payload);
 		// Process the event based on its type
 		
 	}
